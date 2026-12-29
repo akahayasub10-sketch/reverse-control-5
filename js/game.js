@@ -30,6 +30,9 @@ export class Game {
     this.scoreTime = ui.scoreTime || null;
     this.scoreBonus = ui.scoreBonus || null;
     this.scoreTotal = ui.scoreTotal || null;
+    this.statLives = ui.statLives || null;
+    this.statHits = ui.statHits || null;
+    this.statFlips = ui.statFlips || null;
 
     this.width = GAME_CONFIG.width;
     this.height = GAME_CONFIG.height;
@@ -39,6 +42,7 @@ export class Game {
     this.levelIndex = 0;
     this.levelTime = 0;
     this.flipsSurvived = 0;
+    this.hitsTaken = 0;
     this.maxLives = 3;
     this.lives = this.maxLives;
     this.damageFlash = 0;
@@ -112,6 +116,7 @@ export class Game {
     this.invertTimer = this.phaseDuration;
     this.levelTime = 0;
     this.flipsSurvived = 0;
+    this.hitsTaken = 0;
     this.lives = this.maxLives;
     this.flipFlash = 0;
     this.damageFlash = 0;
@@ -374,6 +379,7 @@ export class Game {
 
   handleHazardHit() {
     this.lives -= 1;
+    this.hitsTaken += 1;
     this.damageFlash = 1;
     this.shakeTimer = 0.28;
 
@@ -409,6 +415,9 @@ export class Game {
     if (this.scoreTimeVal) this.scoreTimeVal.textContent = `${this.levelTime.toFixed(1)}s`;
     if (this.scoreTime) this.scoreTime.textContent = `+${timeBonus}`;
     if (this.scoreBonus) this.scoreBonus.textContent = `+${controlBonus}`;
+    if (this.statLives) this.statLives.textContent = `${this.lives} / ${this.maxLives}`;
+    if (this.statHits) this.statHits.textContent = `${this.hitsTaken}`;
+    if (this.statFlips) this.statFlips.textContent = `${this.flipsSurvived}`;
     if (this.scoreTotal) this.scoreTotal.textContent = `${total}`;
     if (this.nextLevelBtn) {
       this.nextLevelBtn.textContent = hasNextLevel

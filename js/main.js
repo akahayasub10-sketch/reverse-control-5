@@ -16,6 +16,9 @@ window.addEventListener('DOMContentLoaded', () => {
   const scoreTime = document.getElementById('scoreTime');
   const scoreBonus = document.getElementById('scoreBonus');
   const scoreTotal = document.getElementById('scoreTotal');
+  const statLives = document.getElementById('statLives');
+  const statHits = document.getElementById('statHits');
+  const statFlips = document.getElementById('statFlips');
 
   const game = new Game(canvas, {
     fpsElement,
@@ -32,6 +35,9 @@ window.addEventListener('DOMContentLoaded', () => {
     scoreTime,
     scoreBonus,
     scoreTotal,
+    statLives,
+    statHits,
+    statFlips,
   });
   game.start();
 });
