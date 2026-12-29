@@ -43,6 +43,10 @@ export const LEVELS = [
       // Patrols across the upper middle corridor
       { x: 600, y: 255, w: 28, h: 18, minX: 540, maxX: 700, speed: 150, dir: -1 },
     ],
+    movingPlatforms: [
+      // Gentle horizontal ferry between the upper bridge and final area
+      { x: 605, y: 290, w: 88, h: 18, startX: 605, startY: 290, endX: 660, endY: 290, speed: 65, dir: 1, kind: 'moving' },
+    ],
   },
   {
     id: 2,
@@ -100,6 +104,12 @@ export const LEVELS = [
       // Late-level checkpoint on the bridge before the final climb
       { x: 658, y: 302, w: 22, h: 48 },
     ],
+    movingPlatforms: [
+      // Horizontal platform bridging the wide early gap
+      { x: 280, y: 385, w: 68, h: 16, startX: 280, startY: 385, endX: 335, endY: 385, speed: 70, dir: 1, kind: 'moving' },
+      // Vertical elevator platform lifting the player up toward the final ledge
+      { x: 752, y: 325, w: 64, h: 16, startX: 752, startY: 325, endX: 752, endY: 215, speed: 75, dir: 1, kind: 'moving' },
+    ],
   },
 ];
 
@@ -114,6 +124,30 @@ export function renderPlatforms(ctx, platforms, colors) {
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2;
       ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+      continue;
+    }
+
+    if (p.kind === 'moving') {
+      // Subtle travel track
+      ctx.save();
+      ctx.strokeStyle = 'rgba(129, 140, 248, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(p.startX + p.w / 2, p.startY + p.h / 2);
+      ctx.lineTo(p.endX + p.w / 2, p.endY + p.h / 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Platform body
+      ctx.fillStyle = '#1f2947';
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = 'rgba(129, 140, 248, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
+      // Glowing indigo top landing strip
+      ctx.fillStyle = '#818cf8';
+      ctx.fillRect(p.x, p.y, p.w, 3);
       continue;
     }
 

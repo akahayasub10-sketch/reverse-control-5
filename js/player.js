@@ -26,11 +26,18 @@ export class Player {
     this.jumpBufferTimer = 0;
 
     this.onGround = false;
+    this.ridingPlatform = null;
     this.facing = 1; // 1 = right, -1 = left
     this.color = cfg.color;
   }
 
   update(dt, input, reversed, world) {
+    // 0. Carry player along with any moving platform they are standing on
+    if (this.ridingPlatform) {
+      this.x += this.ridingPlatform.dx || 0;
+      this.y += this.ridingPlatform.dy || 0;
+    }
+
     // 1. Horizontal input & smooth acceleration / friction
     const moveAxis = input.getMoveAxis(reversed);
     const controlFactor = this.onGround ? 1 : this.airControl;
@@ -106,6 +113,7 @@ export class Player {
     // 5. Integrate Y & resolve vertical platform collisions
     this.y += this.vy * dt;
     this.onGround = false;
+    this.ridingPlatform = null;
 
     for (const p of world.platforms) {
       if (this.overlaps(p)) {
@@ -113,6 +121,9 @@ export class Player {
           this.y = p.y - this.height;
           this.vy = 0;
           this.onGround = true;
+          if (p.kind === 'moving') {
+            this.ridingPlatform = p;
+          }
         } else if (this.vy < 0) {
           this.y = p.y + p.h;
           this.vy = 0;
@@ -141,6 +152,7 @@ export class Player {
     this.vx = 0;
     this.vy = 0;
     this.onGround = false;
+    this.ridingPlatform = null;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
   }

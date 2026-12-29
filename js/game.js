@@ -64,6 +64,12 @@ export class Game {
     const level = LEVELS[this.levelIndex];
     this.level = level;
     this.platforms = level.platforms;
+    this.movingPlatforms = (level.movingPlatforms || []).map((p) => ({
+      ...p,
+      t: 0,
+      dx: 0,
+      dy: 0,
+    }));
     this.spikes = level.spikes || [];
     this.movingHazards = (level.movingHazards || []).map((h) => ({ ...h }));
     this.checkpoints = (level.checkpoints || []).map((cp) => ({ ...cp, activated: false }));
@@ -196,6 +202,25 @@ export class Game {
       this.checkpointNoticeTimer = Math.max(0, this.checkpointNoticeTimer - dt);
     }
 
+    // Update moving platforms (horizontal & vertical)
+    for (const p of this.movingPlatforms) {
+      const prevX = p.x;
+      const prevY = p.y;
+      const dist = Math.hypot(p.endX - p.startX, p.endY - p.startY) || 1;
+      p.t += (p.speed / dist) * p.dir * dt;
+      if (p.t >= 1) {
+        p.t = 1;
+        p.dir = -1;
+      } else if (p.t <= 0) {
+        p.t = 0;
+        p.dir = 1;
+      }
+      p.x = p.startX + (p.endX - p.startX) * p.t;
+      p.y = p.startY + (p.endY - p.startY) * p.t;
+      p.dx = p.x - prevX;
+      p.dy = p.y - prevY;
+    }
+
     // Update moving horizontal hazards
     for (const h of this.movingHazards) {
       h.x += h.speed * h.dir * dt;
@@ -211,7 +236,7 @@ export class Game {
     this.player.update(dt, this.input, this.controlsReversed, {
       width: this.width,
       height: this.height,
-      platforms: this.platforms,
+      platforms: [...this.platforms, ...this.movingPlatforms],
       spawn: this.activeCheckpoint,
     });
 
@@ -338,8 +363,9 @@ export class Game {
     // Subtle background grid
     this.drawGrid(ctx, width, height, 40, colors.grid);
 
-    // Static platforms, spikes, checkpoints & moving hazards
+    // Static platforms, moving platforms, spikes, checkpoints & moving hazards
     renderPlatforms(ctx, this.platforms, colors);
+    renderPlatforms(ctx, this.movingPlatforms, colors);
     renderSpikes(ctx, this.spikes);
     renderCheckpoints(ctx, this.checkpoints, this.elapsedTime);
     renderMovingHazards(ctx, this.movingHazards, this.elapsedTime);
