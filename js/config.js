@@ -25,7 +25,8 @@ export const GAME_CONFIG = {
   // Reverse controls mechanic
   controls: {
     reversed: true,
-    toggleInterval: 0, // 0 = always reversed (can be used for timed flips later)
+    toggleInterval: 6, // seconds between automatic left/right inversions
+    warningThreshold: 2, // seconds remaining when warning pulse starts
   },
 
   // Theme / palette

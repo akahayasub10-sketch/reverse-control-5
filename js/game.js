@@ -4,14 +4,22 @@ import { Player } from './player.js';
 import { LEVEL_1, renderPlatforms } from './level.js';
 
 export class Game {
-  constructor(canvas, fpsElement) {
+  constructor(canvas, ui = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.fpsElement = fpsElement;
+    this.fpsElement = ui.fpsElement || null;
+    this.modeElement = ui.modeElement || null;
+    this.timerElement = ui.timerElement || null;
 
     this.width = GAME_CONFIG.width;
     this.height = GAME_CONFIG.height;
     this.controlsReversed = GAME_CONFIG.controls.reversed;
+
+    // Periodic control inversion timer
+    this.toggleInterval = GAME_CONFIG.controls.toggleInterval;
+    this.warningThreshold = GAME_CONFIG.controls.warningThreshold;
+    this.invertTimer = this.toggleInterval;
+    this.flipFlash = 0;
 
     this.platforms = LEVEL_1.platforms;
     this.spawn = LEVEL_1.spawn;
@@ -28,6 +36,7 @@ export class Game {
     this.fpsFrames = 0;
     this.fpsTimer = 0;
 
+    this.syncControlUi();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
   }
@@ -70,12 +79,46 @@ export class Game {
 
   update(dt) {
     this.elapsedTime += dt;
+
+    // Update periodic control inversion timer
+    if (this.toggleInterval > 0) {
+      this.invertTimer -= dt;
+      if (this.invertTimer <= 0) {
+        this.controlsReversed = !this.controlsReversed;
+        this.invertTimer = this.toggleInterval;
+        this.flipFlash = 1;
+      }
+      this.syncControlUi();
+    }
+
+    if (this.flipFlash > 0) {
+      this.flipFlash = Math.max(0, this.flipFlash - dt * 2.5);
+    }
+
     this.player.update(dt, this.input, this.controlsReversed, {
       width: this.width,
       height: this.height,
       platforms: this.platforms,
       spawn: this.spawn,
     });
+  }
+
+  syncControlUi() {
+    const isWarning = this.toggleInterval > 0 && this.invertTimer <= this.warningThreshold;
+
+    if (this.modeElement) {
+      this.modeElement.textContent = this.controlsReversed
+        ? 'CONTROLS: REVERSED'
+        : 'CONTROLS: NORMAL';
+      this.modeElement.className = this.controlsReversed
+        ? 'badge badge-reverse'
+        : 'badge badge-normal';
+    }
+
+    if (this.timerElement && this.toggleInterval > 0) {
+      this.timerElement.textContent = `FLIP IN: ${Math.max(0, this.invertTimer).toFixed(1)}s`;
+      this.timerElement.className = isWarning ? 'badge badge-warning' : 'badge';
+    }
   }
 
   render() {
@@ -92,18 +135,57 @@ export class Game {
     // Static platforms
     renderPlatforms(ctx, this.platforms, colors);
 
-    // Player character
+    // Player character (tinted to match control state)
+    this.player.color = this.controlsReversed ? colors.accent : '#38bdf8';
     this.player.render(ctx);
 
-    // Subtle control hint inside canvas
+    // Inversion countdown bar along the top edge of the canvas
+    this.drawInversionHud(ctx, width);
+
+    // Brief visual flash when controls flip
+    if (this.flipFlash > 0) {
+      ctx.fillStyle = this.controlsReversed
+        ? `rgba(255, 77, 109, ${this.flipFlash * 0.22})`
+        : `rgba(56, 189, 248, ${this.flipFlash * 0.22})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Subtle debug readout
     ctx.textAlign = 'left';
     ctx.fillStyle = colors.muted;
     ctx.font = '500 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.fillText(
       `vx: ${Math.round(this.player.vx)}  vy: ${Math.round(this.player.vy)}  ground: ${this.player.onGround}`,
       16,
-      26
+      30
     );
+  }
+
+  drawInversionHud(ctx, width) {
+    if (this.toggleInterval <= 0) return;
+
+    const progress = Math.max(0, this.invertTimer / this.toggleInterval);
+    const isWarning = this.invertTimer <= this.warningThreshold;
+    const barColor = isWarning
+      ? '#fbbf24'
+      : this.controlsReversed
+        ? GAME_CONFIG.colors.accent
+        : '#38bdf8';
+
+    // Top progress bar track
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.fillRect(0, 0, width, 5);
+    ctx.fillStyle = barColor;
+    ctx.fillRect(0, 0, width * progress, 5);
+
+    // Compact direction state indicator (top right)
+    ctx.textAlign = 'right';
+    ctx.fillStyle = barColor;
+    ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const label = this.controlsReversed
+      ? `⇄ REVERSED  ${this.invertTimer.toFixed(1)}s`
+      : `←→ NORMAL  ${this.invertTimer.toFixed(1)}s`;
+    ctx.fillText(label, width - 16, 30);
   }
 
   drawGrid(ctx, width, height, step, color) {

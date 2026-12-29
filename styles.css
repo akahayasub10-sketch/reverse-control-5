@@ -73,7 +73,29 @@ body {
 .badge-reverse {
   color: var(--accent);
   border-color: rgba(255, 77, 109, 0.45);
-  background: rgba(255, 77, 109, 0.08);
+  background: rgba(255, 77, 109, 0.1);
+}
+
+.badge-normal {
+  color: var(--cyan);
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.badge-warning {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.12);
+  animation: pulse-warn 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-warn {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .canvas-frame {
