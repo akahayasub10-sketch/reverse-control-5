@@ -94,6 +94,12 @@ export const LEVELS = [
       // Patrols below the hanging obstacle near the finish route
       { x: 620, y: 295, w: 28, h: 18, minX: 585, maxX: 765, speed: 200, dir: 1 },
     ],
+    checkpoints: [
+      // Mid-level checkpoint right after the vertical barrier
+      { x: 430, y: 312, w: 22, h: 48 },
+      // Late-level checkpoint on the bridge before the final climb
+      { x: 658, y: 302, w: 22, h: 48 },
+    ],
   },
 ];
 
@@ -209,6 +215,43 @@ export function renderMovingHazards(ctx, hazards, time) {
     ctx.textBaseline = 'middle';
     ctx.fillText(h.dir > 0 ? '▶' : '◀', h.x + h.w / 2, centerY + 0.5);
     ctx.textBaseline = 'alphabetic';
+  }
+}
+
+export function renderCheckpoints(ctx, checkpoints, time) {
+  if (!checkpoints) return;
+
+  const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+
+  for (const cp of checkpoints) {
+    const poleX = cp.x + 4;
+    const topY = cp.y;
+    const bottomY = cp.y + cp.h;
+
+    // Flag pole
+    ctx.fillStyle = cp.activated ? '#34d399' : '#64748b';
+    ctx.fillRect(poleX, topY, 3, cp.h);
+
+    // Base plate
+    ctx.fillStyle = cp.activated ? '#10b981' : '#475569';
+    ctx.fillRect(cp.x, bottomY - 4, 11, 4);
+
+    // Flag banner
+    ctx.beginPath();
+    ctx.moveTo(poleX + 3, topY + 2);
+    ctx.lineTo(poleX + 22, topY + 10);
+    ctx.lineTo(poleX + 3, topY + 18);
+    ctx.closePath();
+    ctx.fillStyle = cp.activated ? `rgba(52, 211, 153, ${0.75 + pulse * 0.25})` : '#475569';
+    ctx.fill();
+
+    // Small label above activated checkpoint
+    if (cp.activated) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillText('SAVED', poleX + 10, topY - 6);
+    }
   }
 }
 

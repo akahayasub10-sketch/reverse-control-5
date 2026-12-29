@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
-import { LEVELS, renderPlatforms, renderSpikes, renderMovingHazards, renderFinishZone } from './level.js';
+import { LEVELS, renderPlatforms, renderSpikes, renderMovingHazards, renderCheckpoints, renderFinishZone } from './level.js';
 
 export class Game {
   constructor(canvas, ui = {}) {
@@ -66,7 +66,10 @@ export class Game {
     this.platforms = level.platforms;
     this.spikes = level.spikes || [];
     this.movingHazards = (level.movingHazards || []).map((h) => ({ ...h }));
+    this.checkpoints = (level.checkpoints || []).map((cp) => ({ ...cp, activated: false }));
     this.spawn = level.spawn;
+    this.activeCheckpoint = { x: this.spawn.x, y: this.spawn.y };
+    this.checkpointNoticeTimer = 0;
     this.finish = level.finish;
     this.toggleInterval = level.toggleInterval ?? GAME_CONFIG.controls.toggleInterval;
     this.invertTimer = this.toggleInterval;
@@ -189,6 +192,10 @@ export class Game {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     }
 
+    if (this.checkpointNoticeTimer > 0) {
+      this.checkpointNoticeTimer = Math.max(0, this.checkpointNoticeTimer - dt);
+    }
+
     // Update moving horizontal hazards
     for (const h of this.movingHazards) {
       h.x += h.speed * h.dir * dt;
@@ -205,8 +212,20 @@ export class Game {
       width: this.width,
       height: this.height,
       platforms: this.platforms,
-      spawn: this.spawn,
+      spawn: this.activeCheckpoint,
     });
+
+    // Check checkpoint activation
+    for (const cp of this.checkpoints) {
+      if (!cp.activated && this.player.overlaps(cp)) {
+        cp.activated = true;
+        this.activeCheckpoint = {
+          x: cp.x,
+          y: cp.y + cp.h - this.player.height,
+        };
+        this.checkpointNoticeTimer = 1.6;
+      }
+    }
 
     // Check spike hazard collisions (slightly inset hitbox for fair feel)
     for (const s of this.spikes) {
@@ -240,13 +259,13 @@ export class Game {
     this.shakeTimer = 0.28;
 
     if (this.lives <= 0) {
-      // Out of lives: restart current level cleanly
+      // Out of lives: restart current level cleanly from the beginning
       this.loadLevel(this.levelIndex);
       this.damageFlash = 1;
       this.shakeTimer = 0.35;
     } else {
-      // Respawn at start of current level
-      this.player.respawn(this.spawn.x, this.spawn.y);
+      // Respawn at latest activated checkpoint (or level start)
+      this.player.respawn(this.activeCheckpoint.x, this.activeCheckpoint.y);
     }
   }
 
@@ -319,9 +338,10 @@ export class Game {
     // Subtle background grid
     this.drawGrid(ctx, width, height, 40, colors.grid);
 
-    // Static platforms, spikes & moving hazards
+    // Static platforms, spikes, checkpoints & moving hazards
     renderPlatforms(ctx, this.platforms, colors);
     renderSpikes(ctx, this.spikes);
+    renderCheckpoints(ctx, this.checkpoints, this.elapsedTime);
     renderMovingHazards(ctx, this.movingHazards, this.elapsedTime);
 
     // Finish zone portal
@@ -350,6 +370,14 @@ export class Game {
     if (this.damageFlash > 0) {
       ctx.fillStyle = `rgba(244, 63, 94, ${this.damageFlash * 0.38})`;
       ctx.fillRect(0, 0, width, height);
+    }
+
+    // Brief toast when activating a checkpoint
+    if (this.checkpointNoticeTimer > 0) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(52, 211, 153, ${Math.min(1, this.checkpointNoticeTimer)})`;
+      ctx.font = '800 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText('CHECKPOINT SAVED!', width / 2, 92);
     }
 
     // Lives & debug readout
