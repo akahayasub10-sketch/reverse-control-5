@@ -19,6 +19,36 @@
 
     <main class="canvas-frame">
       <canvas id="gameCanvas" width="960" height="540" aria-label="Reverse Controls Platformer game canvas"></canvas>
+
+      <div id="tutorialOverlay" class="tutorial-overlay" role="dialog" aria-labelledby="tutorialTitle">
+        <div class="tutorial-card">
+          <h2 id="tutorialTitle" class="tutorial-title">HOW TO PLAY</h2>
+          <p class="tutorial-subtitle">Reach the platform ahead &mdash; stay sharp when controls flip.</p>
+
+          <div class="tutorial-grid">
+            <div class="tutorial-item">
+              <span class="tutorial-pill pill-normal">NORMAL</span>
+              <div class="tutorial-keys"><kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd></div>
+              <p>Cyan player moves in the direction you press.</p>
+            </div>
+
+            <div class="tutorial-item">
+              <span class="tutorial-pill pill-jump">JUMP</span>
+              <div class="tutorial-keys"><kbd>W</kbd> / <kbd>&uarr;</kbd> / <kbd>Space</kbd></div>
+              <p>Hold longer to jump higher. Works anytime, even when reversed.</p>
+            </div>
+
+            <div class="tutorial-item">
+              <span class="tutorial-pill pill-reverse">REVERSED</span>
+              <div class="tutorial-keys">Auto-flips every 6s</div>
+              <p>Red player flips left &amp; right! Watch the amber countdown warning before each flip.</p>
+            </div>
+          </div>
+
+          <button id="startBtn" class="start-btn" type="button">START PLAYING</button>
+          <p class="tutorial-hint">or press <kbd>Enter</kbd> / <kbd>Space</kbd></p>
+        </div>
+      </div>
     </main>
 
     <footer class="game-footer">

@@ -10,16 +10,20 @@ export class Game {
     this.fpsElement = ui.fpsElement || null;
     this.modeElement = ui.modeElement || null;
     this.timerElement = ui.timerElement || null;
+    this.tutorialOverlay = ui.tutorialOverlay || null;
+    this.startBtn = ui.startBtn || null;
 
     this.width = GAME_CONFIG.width;
     this.height = GAME_CONFIG.height;
     this.controlsReversed = GAME_CONFIG.controls.reversed;
+    this.state = this.tutorialOverlay ? 'tutorial' : 'playing';
 
     // Periodic control inversion timer
     this.toggleInterval = GAME_CONFIG.controls.toggleInterval;
     this.warningThreshold = GAME_CONFIG.controls.warningThreshold;
     this.invertTimer = this.toggleInterval;
     this.flipFlash = 0;
+    this.shakeTimer = 0;
 
     this.platforms = LEVEL_1.platforms;
     this.spawn = LEVEL_1.spawn;
@@ -36,9 +40,32 @@ export class Game {
     this.fpsFrames = 0;
     this.fpsTimer = 0;
 
+    this.bindTutorialControls();
     this.syncControlUi();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
+  }
+
+  bindTutorialControls() {
+    if (this.startBtn) {
+      this.startBtn.addEventListener('click', () => this.beginPlaying());
+    }
+    window.addEventListener('keydown', (e) => {
+      if (this.state === 'tutorial' && (e.code === 'Enter' || e.code === 'Space')) {
+        e.preventDefault();
+        this.beginPlaying();
+      }
+    });
+  }
+
+  beginPlaying() {
+    if (this.state === 'playing') return;
+    this.state = 'playing';
+    this.invertTimer = this.toggleInterval;
+    if (this.tutorialOverlay) {
+      this.tutorialOverlay.classList.add('hidden');
+    }
+    this.syncControlUi();
   }
 
   handleResize() {
@@ -80,6 +107,10 @@ export class Game {
   update(dt) {
     this.elapsedTime += dt;
 
+    if (this.state === 'tutorial') {
+      return;
+    }
+
     // Update periodic control inversion timer
     if (this.toggleInterval > 0) {
       this.invertTimer -= dt;
@@ -87,12 +118,17 @@ export class Game {
         this.controlsReversed = !this.controlsReversed;
         this.invertTimer = this.toggleInterval;
         this.flipFlash = 1;
+        this.shakeTimer = 0.22;
       }
       this.syncControlUi();
     }
 
     if (this.flipFlash > 0) {
       this.flipFlash = Math.max(0, this.flipFlash - dt * 2.5);
+    }
+
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     }
 
     this.player.update(dt, this.input, this.controlsReversed, {
@@ -125,6 +161,16 @@ export class Game {
     const { ctx, width, height } = this;
     const { colors } = GAME_CONFIG;
 
+    ctx.save();
+
+    // Subtle screen shake right after controls flip
+    if (this.shakeTimer > 0) {
+      const intensity = this.shakeTimer * 18;
+      const sx = (Math.random() - 0.5) * intensity;
+      const sy = (Math.random() - 0.5) * intensity;
+      ctx.translate(sx, sy);
+    }
+
     // Background
     ctx.fillStyle = colors.background;
     ctx.fillRect(0, 0, width, height);
@@ -139,14 +185,16 @@ export class Game {
     this.player.color = this.controlsReversed ? colors.accent : '#38bdf8';
     this.player.render(ctx);
 
-    // Inversion countdown bar along the top edge of the canvas
-    this.drawInversionHud(ctx, width);
+    ctx.restore();
+
+    // Inversion countdown bar & pre-flip warning effects
+    this.drawInversionHud(ctx, width, height);
 
     // Brief visual flash when controls flip
     if (this.flipFlash > 0) {
       ctx.fillStyle = this.controlsReversed
-        ? `rgba(255, 77, 109, ${this.flipFlash * 0.22})`
-        : `rgba(56, 189, 248, ${this.flipFlash * 0.22})`;
+        ? `rgba(255, 77, 109, ${this.flipFlash * 0.28})`
+        : `rgba(56, 189, 248, ${this.flipFlash * 0.28})`;
       ctx.fillRect(0, 0, width, height);
     }
 
@@ -161,11 +209,11 @@ export class Game {
     );
   }
 
-  drawInversionHud(ctx, width) {
+  drawInversionHud(ctx, width, height) {
     if (this.toggleInterval <= 0) return;
 
     const progress = Math.max(0, this.invertTimer / this.toggleInterval);
-    const isWarning = this.invertTimer <= this.warningThreshold;
+    const isWarning = this.state === 'playing' && this.invertTimer <= this.warningThreshold;
     const barColor = isWarning
       ? '#fbbf24'
       : this.controlsReversed
@@ -177,6 +225,21 @@ export class Game {
     ctx.fillRect(0, 0, width, 5);
     ctx.fillStyle = barColor;
     ctx.fillRect(0, 0, width * progress, 5);
+
+    // Pre-inversion pulsing border glow & center countdown warning
+    if (isWarning) {
+      const pulse = 0.5 + 0.5 * Math.sin(this.elapsedTime * 16);
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.25 + pulse * 0.45})`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, width - 8, height - 8);
+
+      const secondsLeft = Math.ceil(this.invertTimer);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(251, 191, 36, ${0.7 + pulse * 0.3})`;
+      ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+      const nextState = this.controlsReversed ? 'NORMAL' : 'REVERSED';
+      ctx.fillText(`FLIPPING TO ${nextState} IN ${secondsLeft}...`, width / 2, 56);
+    }
 
     // Compact direction state indicator (top right)
     ctx.textAlign = 'right';
