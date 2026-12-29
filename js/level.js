@@ -238,10 +238,10 @@ export const LEVELS = [
       { x: 768, y: 310, w: 58, h: 16, startX: 768, startY: 310, endX: 768, endY: 175, speed: 105, dir: 1, kind: 'moving' },
     ],
     tempPlatforms: [
-      // High route crumbling hop
-      { x: 390, y: 250, w: 48, h: 16, delay: 0.7, respawn: 2.5, kind: 'temp' },
+      // High route crumbling hop (balanced window to clear the bridge)
+      { x: 390, y: 250, w: 50, h: 16, delay: 0.8, respawn: 2.2, kind: 'temp' },
       // High route late shortcut straight to elevator
-      { x: 590, y: 225, w: 56, h: 16, delay: 0.7, respawn: 2.5, kind: 'temp' },
+      { x: 590, y: 225, w: 58, h: 16, delay: 0.8, respawn: 2.2, kind: 'temp' },
     ],
     spikes: [
       // Dangerous spiked floor section 1 (low route)
@@ -254,29 +254,28 @@ export const LEVELS = [
       { x: 850, y: 144, w: 22, h: 16 },
     ],
     movingHazards: [
-      // Low route fast patrol
-      { x: 215, y: 405, w: 28, h: 18, minX: 155, maxX: 320, speed: 190, dir: 1 },
+      // Low route fast patrol (rhythmic sweep across floor spikes)
+      { x: 215, y: 405, w: 28, h: 18, minX: 155, maxX: 320, speed: 175, dir: 1 },
       // High route mid patrol
-      { x: 315, y: 205, w: 28, h: 18, minX: 255, maxX: 430, speed: 205, dir: -1 },
+      { x: 315, y: 205, w: 28, h: 18, minX: 255, maxX: 430, speed: 185, dir: -1 },
       // Guarding the elevator lane
-      { x: 705, y: 225, w: 28, h: 18, minX: 660, maxX: 820, speed: 220, dir: 1 },
+      { x: 705, y: 225, w: 28, h: 18, minX: 660, maxX: 820, speed: 195, dir: 1 },
     ],
     fallingObjects: [
-      { x: 210, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.0, phaseOffset: 0.0 },
-      { x: 470, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.2, phaseOffset: 0.9 },
-      { x: 610, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.1, phaseOffset: 1.5 },
+      // Staggered 3-beat wave across the arena (never all drop at once)
+      { x: 210, y: 24, w: 24, h: 24, warnTime: 0.9, cooldown: 2.4, phaseOffset: 0.0 },
+      { x: 470, y: 24, w: 24, h: 24, warnTime: 0.9, cooldown: 2.4, phaseOffset: 0.8 },
+      { x: 610, y: 24, w: 24, h: 24, warnTime: 0.9, cooldown: 2.4, phaseOffset: 1.6 },
     ],
     checkpoints: [
       // Convergence checkpoint before the final elevator climb
       { x: 710, y: 247, w: 22, h: 48 },
     ],
     lasers: [
-      // Low route vertical gate
-      { x: 356, y: 310, w: 8, h: 180, offTime: 1.9, warnTime: 0.85, activeTime: 1.4, phaseOffset: 0.0 },
-      // High route horizontal gate above the moving bridge
-      { x: 255, y: 235, w: 195, h: 8, offTime: 2.1, warnTime: 0.85, activeTime: 1.3, phaseOffset: 1.0 },
-      // Final vertical laser before the summit finish
-      { x: 830, y: 60, w: 8, h: 175, offTime: 2.0, warnTime: 0.85, activeTime: 1.3, phaseOffset: 1.8 },
+      // Alternating 3-phase gates: always gives a fair pass-through window
+      { x: 356, y: 310, w: 8, h: 180, offTime: 2.4, warnTime: 0.9, activeTime: 1.2, phaseOffset: 0.0 },
+      { x: 255, y: 235, w: 195, h: 8, offTime: 2.4, warnTime: 0.9, activeTime: 1.2, phaseOffset: 1.4 },
+      { x: 830, y: 60, w: 8, h: 175, offTime: 2.4, warnTime: 0.9, activeTime: 1.2, phaseOffset: 2.2 },
     ],
   },
 ];
