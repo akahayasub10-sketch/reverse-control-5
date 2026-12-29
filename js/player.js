@@ -79,11 +79,10 @@ export class Player {
     // 3. Apply gravity
     this.vy = Math.min(this.vy + this.gravity * dt, this.maxFallSpeed);
 
-    // 4. Integrate position
+    // 4. Integrate X & resolve horizontal platform collisions
     this.x += this.vx * dt;
-    this.y += this.vy * dt;
 
-    // 5. World horizontal bounds
+    // World horizontal bounds
     if (this.x < 0) {
       this.x = 0;
       this.vx = 0;
@@ -92,14 +91,58 @@ export class Player {
       this.vx = 0;
     }
 
-    // 6. Ground collision
-    if (this.y + this.height >= world.groundY) {
-      this.y = world.groundY - this.height;
-      this.vy = 0;
-      this.onGround = true;
-    } else {
-      this.onGround = false;
+    for (const p of world.platforms) {
+      if (this.overlaps(p)) {
+        if (this.vx > 0) {
+          this.x = p.x - this.width;
+          this.vx = 0;
+        } else if (this.vx < 0) {
+          this.x = p.x + p.w;
+          this.vx = 0;
+        }
+      }
     }
+
+    // 5. Integrate Y & resolve vertical platform collisions
+    this.y += this.vy * dt;
+    this.onGround = false;
+
+    for (const p of world.platforms) {
+      if (this.overlaps(p)) {
+        if (this.vy > 0) {
+          this.y = p.y - this.height;
+          this.vy = 0;
+          this.onGround = true;
+        } else if (this.vy < 0) {
+          this.y = p.y + p.h;
+          this.vy = 0;
+        }
+      }
+    }
+
+    // 6. Respawn if player falls into a gap below the canvas
+    if (this.y > world.height + 60) {
+      this.respawn(world.spawn.x, world.spawn.y);
+    }
+  }
+
+  overlaps(rect) {
+    return (
+      this.x < rect.x + rect.w &&
+      this.x + this.width > rect.x &&
+      this.y < rect.y + rect.h &&
+      this.y + this.height > rect.y
+    );
+  }
+
+  respawn(x, y) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.onGround = false;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
   }
 
   render(ctx) {

@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
+import { LEVEL_1, renderPlatforms } from './level.js';
 
 export class Game {
   constructor(canvas, fpsElement) {
@@ -10,14 +11,13 @@ export class Game {
 
     this.width = GAME_CONFIG.width;
     this.height = GAME_CONFIG.height;
-    this.groundY = this.height - 80;
     this.controlsReversed = GAME_CONFIG.controls.reversed;
 
+    this.platforms = LEVEL_1.platforms;
+    this.spawn = LEVEL_1.spawn;
+
     this.input = new InputHandler();
-    this.player = new Player(
-      this.width / 2 - GAME_CONFIG.player.width / 2,
-      this.groundY - GAME_CONFIG.player.height
-    );
+    this.player = new Player(this.spawn.x, this.spawn.y);
 
     this.running = false;
     this.rafId = null;
@@ -73,12 +73,13 @@ export class Game {
     this.player.update(dt, this.input, this.controlsReversed, {
       width: this.width,
       height: this.height,
-      groundY: this.groundY,
+      platforms: this.platforms,
+      spawn: this.spawn,
     });
   }
 
   render() {
-    const { ctx, width, height, groundY } = this;
+    const { ctx, width, height } = this;
     const { colors } = GAME_CONFIG;
 
     // Background
@@ -88,11 +89,8 @@ export class Game {
     // Subtle background grid
     this.drawGrid(ctx, width, height, 40, colors.grid);
 
-    // Ground platform
-    ctx.fillStyle = colors.ground;
-    ctx.fillRect(0, groundY, width, height - groundY);
-    ctx.fillStyle = colors.groundTop;
-    ctx.fillRect(0, groundY, width, 3);
+    // Static platforms
+    renderPlatforms(ctx, this.platforms, colors);
 
     // Player character
     this.player.render(ctx);
