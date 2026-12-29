@@ -113,6 +113,10 @@ export const LEVELS = [
       // Late-level checkpoint on the bridge before the final climb
       { x: 658, y: 302, w: 22, h: 48 },
     ],
+    lasers: [
+      // Vertical introductory laser guarding the mid-level gap
+      { x: 518, y: 120, w: 8, h: 220, offTime: 2.2, warnTime: 0.9, activeTime: 1.4, phaseOffset: 0.5 },
+    ],
     movingPlatforms: [
       // Horizontal platform bridging the wide early gap
       { x: 280, y: 385, w: 68, h: 16, startX: 280, startY: 385, endX: 335, endY: 385, speed: 70, dir: 1, kind: 'moving' },
@@ -191,6 +195,12 @@ export const LEVELS = [
       // After Stage 2
       { x: 605, y: 277, w: 22, h: 48 },
     ],
+    lasers: [
+      // Horizontal laser slicing across the Stage 2 crumble corridor
+      { x: 420, y: 295, w: 135, h: 8, offTime: 2.0, warnTime: 0.9, activeTime: 1.3, phaseOffset: 0.2 },
+      // Vertical laser guarding the summit elevator landing
+      { x: 826, y: 80, w: 8, h: 170, offTime: 2.2, warnTime: 0.9, activeTime: 1.4, phaseOffset: 1.4 },
+    ],
   },
   {
     id: 4,
@@ -259,6 +269,14 @@ export const LEVELS = [
     checkpoints: [
       // Convergence checkpoint before the final elevator climb
       { x: 710, y: 247, w: 22, h: 48 },
+    ],
+    lasers: [
+      // Low route vertical gate
+      { x: 356, y: 310, w: 8, h: 180, offTime: 1.9, warnTime: 0.85, activeTime: 1.4, phaseOffset: 0.0 },
+      // High route horizontal gate above the moving bridge
+      { x: 255, y: 235, w: 195, h: 8, offTime: 2.1, warnTime: 0.85, activeTime: 1.3, phaseOffset: 1.0 },
+      // Final vertical laser before the summit finish
+      { x: 830, y: 60, w: 8, h: 175, offTime: 2.0, warnTime: 0.85, activeTime: 1.3, phaseOffset: 1.8 },
     ],
   },
 ];
@@ -508,6 +526,64 @@ export function renderFallingObjects(ctx, objects, arenaHeight, time) {
       ctx.textBaseline = 'middle';
       ctx.fillText('▼', o.x + shakeX + o.w / 2, o.y + o.h / 2 + 1);
       ctx.textBaseline = 'alphabetic';
+    }
+  }
+}
+
+export function renderLasers(ctx, lasers, time) {
+  if (!lasers) return;
+
+  const pulse = 0.5 + 0.5 * Math.sin(time * 24);
+
+  for (const l of lasers) {
+    const isHorizontal = l.w > l.h;
+
+    // Emitter cap squares on both ends
+    ctx.fillStyle = l.state === 'active' ? '#f43f5e' : l.state === 'warning' ? '#fbbf24' : '#475569';
+    if (isHorizontal) {
+      ctx.fillRect(l.x - 4, l.y - 3, 6, l.h + 6);
+      ctx.fillRect(l.x + l.w - 2, l.y - 3, 6, l.h + 6);
+    } else {
+      ctx.fillRect(l.x - 3, l.y - 4, l.w + 6, 6);
+      ctx.fillRect(l.x - 3, l.y + l.h - 2, l.w + 6, 6);
+    }
+
+    if (l.state === 'warning') {
+      // Flickering amber targeting line warning before activation
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.35 + pulse * 0.6})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      if (isHorizontal) {
+        ctx.moveTo(l.x, l.y + l.h / 2);
+        ctx.lineTo(l.x + l.w, l.y + l.h / 2);
+      } else {
+        ctx.moveTo(l.x + l.w / 2, l.y);
+        ctx.lineTo(l.x + l.w / 2, l.y + l.h);
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else if (l.state === 'active') {
+      // Outer glowing crimson halo
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.28 + pulse * 0.2})`;
+      if (isHorizontal) {
+        ctx.fillRect(l.x, l.y - 4, l.w, l.h + 8);
+      } else {
+        ctx.fillRect(l.x - 4, l.y, l.w + 8, l.h);
+      }
+
+      // Main laser beam
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(l.x, l.y, l.w, l.h);
+
+      // Hot white core
+      ctx.fillStyle = 'rgba(255, 241, 242, 0.9)';
+      if (isHorizontal) {
+        ctx.fillRect(l.x, l.y + l.h * 0.3, l.w, l.h * 0.4);
+      } else {
+        ctx.fillRect(l.x + l.w * 0.3, l.y, l.w * 0.4, l.h);
+      }
     }
   }
 }

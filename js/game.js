@@ -8,6 +8,7 @@ import {
   renderFallingObjects,
   renderSpikes,
   renderMovingHazards,
+  renderLasers,
   renderCheckpoints,
   renderFinishZone,
 } from './level.js';
@@ -96,6 +97,11 @@ export class Game {
       timer: o.phaseOffset || 0,
     }));
     this.spikes = level.spikes || [];
+    this.lasers = (level.lasers || []).map((l) => ({
+      ...l,
+      state: 'off',
+      timer: l.phaseOffset || 0,
+    }));
     this.movingHazards = (level.movingHazards || []).map((h) => ({ ...h }));
     this.checkpoints = (level.checkpoints || []).map((cp) => ({ ...cp, activated: false }));
     this.spawn = level.spawn;
@@ -361,6 +367,31 @@ export class Game {
       }
     }
 
+    // Update scheduled laser obstacles (off -> warning -> active -> off)
+    for (const l of this.lasers) {
+      l.timer += dt;
+      if (l.state === 'off' && l.timer >= l.offTime) {
+        l.state = 'warning';
+        l.timer = 0;
+      } else if (l.state === 'warning' && l.timer >= l.warnTime) {
+        l.state = 'active';
+        l.timer = 0;
+      } else if (l.state === 'active' && l.timer >= l.activeTime) {
+        l.state = 'off';
+        l.timer = 0;
+      }
+    }
+
+    // Check active laser collisions
+    if (this.damageFlash < 0.9) {
+      for (const l of this.lasers) {
+        if (l.state === 'active' && this.player.overlaps(l)) {
+          this.handleHazardHit();
+          break;
+        }
+      }
+    }
+
     // Check falling object collisions
     if (this.damageFlash < 0.9) {
       for (const o of this.fallingObjects) {
@@ -477,6 +508,7 @@ export class Game {
     renderSpikes(ctx, this.spikes);
     renderCheckpoints(ctx, this.checkpoints, this.elapsedTime);
     renderMovingHazards(ctx, this.movingHazards, this.elapsedTime);
+    renderLasers(ctx, this.lasers, this.elapsedTime);
     renderFallingObjects(ctx, this.fallingObjects, height, this.elapsedTime);
 
     // Finish zone portal
