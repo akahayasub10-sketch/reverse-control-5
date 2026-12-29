@@ -1,4 +1,6 @@
 import { GAME_CONFIG } from './config.js';
+import { InputHandler } from './input.js';
+import { Player } from './player.js';
 
 export class Game {
   constructor(canvas, fpsElement) {
@@ -8,7 +10,14 @@ export class Game {
 
     this.width = GAME_CONFIG.width;
     this.height = GAME_CONFIG.height;
+    this.groundY = this.height - 80;
     this.controlsReversed = GAME_CONFIG.controls.reversed;
+
+    this.input = new InputHandler();
+    this.player = new Player(
+      this.width / 2 - GAME_CONFIG.player.width / 2,
+      this.groundY - GAME_CONFIG.player.height
+    );
 
     this.running = false;
     this.rafId = null;
@@ -61,11 +70,16 @@ export class Game {
 
   update(dt) {
     this.elapsedTime += dt;
+    this.player.update(dt, this.input, this.controlsReversed, {
+      width: this.width,
+      height: this.height,
+      groundY: this.groundY,
+    });
   }
 
   render() {
-    const { ctx, width, height } = this;
-    const { colors, player } = GAME_CONFIG;
+    const { ctx, width, height, groundY } = this;
+    const { colors } = GAME_CONFIG;
 
     // Background
     ctx.fillStyle = colors.background;
@@ -74,29 +88,24 @@ export class Game {
     // Subtle background grid
     this.drawGrid(ctx, width, height, 40, colors.grid);
 
-    // Preview ground platform
-    const groundY = height - 80;
+    // Ground platform
     ctx.fillStyle = colors.ground;
-    ctx.fillRect(0, groundY, width, 80);
+    ctx.fillRect(0, groundY, width, height - groundY);
     ctx.fillStyle = colors.groundTop;
     ctx.fillRect(0, groundY, width, 3);
 
-    // Preview player block (gentle idle bob)
-    const bob = Math.sin(this.elapsedTime * 3) * 3;
-    const px = width / 2 - player.width / 2;
-    const py = groundY - player.height - 8 + bob;
-    ctx.fillStyle = player.color;
-    ctx.fillRect(px, py, player.width, player.height);
+    // Player character
+    this.player.render(ctx);
 
-    // Center ready text
-    ctx.textAlign = 'center';
-    ctx.fillStyle = colors.text;
-    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText('REVERSE CONTROLS PLATFORMER', width / 2, height / 2 - 20);
-
+    // Subtle control hint inside canvas
+    ctx.textAlign = 'left';
     ctx.fillStyle = colors.muted;
-    ctx.font = '500 15px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Canvas, layout, loop & config initialized', width / 2, height / 2 + 12);
+    ctx.font = '500 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(
+      `vx: ${Math.round(this.player.vx)}  vy: ${Math.round(this.player.vy)}  ground: ${this.player.onGround}`,
+      16,
+      26
+    );
   }
 
   drawGrid(ctx, width, height, step, color) {

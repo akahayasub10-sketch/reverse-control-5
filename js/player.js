@@ -1,0 +1,121 @@
+import { GAME_CONFIG } from './config.js';
+
+export class Player {
+  constructor(x, y) {
+    const cfg = GAME_CONFIG.player;
+
+    this.x = x;
+    this.y = y;
+    this.width = cfg.width;
+    this.height = cfg.height;
+
+    this.vx = 0;
+    this.vy = 0;
+
+    this.maxSpeed = cfg.speed;
+    this.accel = cfg.accel;
+    this.decel = cfg.decel;
+    this.airControl = cfg.airControl;
+    this.jumpForce = cfg.jumpForce;
+    this.gravity = GAME_CONFIG.gravity;
+    this.maxFallSpeed = cfg.maxFallSpeed;
+
+    this.coyoteTime = cfg.coyoteTime;
+    this.jumpBufferTime = cfg.jumpBufferTime;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+
+    this.onGround = false;
+    this.facing = 1; // 1 = right, -1 = left
+    this.color = cfg.color;
+  }
+
+  update(dt, input, reversed, world) {
+    // 1. Horizontal input & smooth acceleration / friction
+    const moveAxis = input.getMoveAxis(reversed);
+    const controlFactor = this.onGround ? 1 : this.airControl;
+
+    if (moveAxis !== 0) {
+      this.facing = moveAxis;
+      this.vx += moveAxis * this.accel * controlFactor * dt;
+      if (Math.abs(this.vx) > this.maxSpeed) {
+        this.vx = Math.sign(this.vx) * this.maxSpeed;
+      }
+    } else {
+      const friction = this.decel * controlFactor * dt;
+      if (Math.abs(this.vx) <= friction) {
+        this.vx = 0;
+      } else {
+        this.vx -= Math.sign(this.vx) * friction;
+      }
+    }
+
+    // 2. Coyote time & jump buffer
+    if (this.onGround) {
+      this.coyoteTimer = this.coyoteTime;
+    } else {
+      this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+    }
+
+    if (input.consumeJumpPressed()) {
+      this.jumpBufferTimer = this.jumpBufferTime;
+    } else {
+      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+    }
+
+    // Execute jump if buffered and within coyote time
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+      this.vy = -this.jumpForce;
+      this.onGround = false;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
+    }
+
+    // Variable jump height (releasing jump early cuts upward velocity)
+    if (!input.jumpHeld && this.vy < -this.jumpForce * 0.45) {
+      this.vy *= 0.65;
+    }
+
+    // 3. Apply gravity
+    this.vy = Math.min(this.vy + this.gravity * dt, this.maxFallSpeed);
+
+    // 4. Integrate position
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // 5. World horizontal bounds
+    if (this.x < 0) {
+      this.x = 0;
+      this.vx = 0;
+    } else if (this.x + this.width > world.width) {
+      this.x = world.width - this.width;
+      this.vx = 0;
+    }
+
+    // 6. Ground collision
+    if (this.y + this.height >= world.groundY) {
+      this.y = world.groundY - this.height;
+      this.vy = 0;
+      this.onGround = true;
+    } else {
+      this.onGround = false;
+    }
+  }
+
+  render(ctx) {
+    // Player body
+    ctx.fillStyle = this.color;
+    ctx.fillRect(Math.round(this.x), Math.round(this.y), this.width, this.height);
+
+    // Subtle highlight edge on top
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fillRect(Math.round(this.x), Math.round(this.y), this.width, 4);
+
+    // Eyes showing facing direction
+    const eyeY = Math.round(this.y + 13);
+    const eyeOffsetX = this.facing === 1 ? 18 : 6;
+    ctx.fillStyle = '#0b0e14';
+    ctx.fillRect(Math.round(this.x + eyeOffsetX), eyeY, 5, 6);
+    ctx.fillRect(Math.round(this.x + eyeOffsetX + 7), eyeY, 5, 6);
+  }
+}
