@@ -99,8 +99,17 @@ export class Game {
     this.checkpointNoticeTimer = 0;
     this.finish = level.finish;
     this.toggleInterval = level.toggleInterval ?? GAME_CONFIG.controls.toggleInterval;
-    this.invertTimer = this.toggleInterval;
+    const patternKeys = level.controlPatterns || ['steady'];
+    this.patternSteps = patternKeys.map(
+      (key) => GAME_CONFIG.controls.patterns[key] || GAME_CONFIG.controls.patterns.steady
+    );
+    this.patternIndex = 0;
     this.controlsReversed = GAME_CONFIG.controls.reversed;
+    const firstStep = this.patternSteps[0];
+    this.phaseDuration = this.controlsReversed
+      ? firstStep.reversedDuration
+      : firstStep.normalDuration;
+    this.invertTimer = this.phaseDuration;
     this.levelTime = 0;
     this.flipsSurvived = 0;
     this.lives = this.maxLives;
@@ -142,7 +151,9 @@ export class Game {
   beginPlaying() {
     if (this.state === 'playing') return;
     this.state = 'playing';
-    this.invertTimer = this.toggleInterval;
+    const step = this.patternSteps[this.patternIndex] || this.patternSteps[0];
+    this.phaseDuration = this.controlsReversed ? step.reversedDuration : step.normalDuration;
+    this.invertTimer = this.phaseDuration;
     if (this.tutorialOverlay) {
       this.tutorialOverlay.classList.add('hidden');
     }
@@ -194,12 +205,19 @@ export class Game {
 
     this.levelTime += dt;
 
-    // Update periodic control inversion timer
-    if (this.toggleInterval > 0) {
+    // Update periodic control inversion timer using active pattern durations
+    if (this.phaseDuration > 0) {
       this.invertTimer -= dt;
       if (this.invertTimer <= 0) {
         this.controlsReversed = !this.controlsReversed;
-        this.invertTimer = this.toggleInterval;
+        if (!this.controlsReversed) {
+          this.patternIndex = (this.patternIndex + 1) % this.patternSteps.length;
+        }
+        const step = this.patternSteps[this.patternIndex];
+        this.phaseDuration = this.controlsReversed
+          ? step.reversedDuration
+          : step.normalDuration;
+        this.invertTimer = this.phaseDuration;
         this.flipsSurvived += 1;
         this.flipFlash = 1;
         this.shakeTimer = 0.22;
@@ -401,18 +419,20 @@ export class Game {
   }
 
   syncControlUi() {
-    const isWarning = this.toggleInterval > 0 && this.invertTimer <= this.warningThreshold;
+    const isWarning = this.phaseDuration > 0 && this.invertTimer <= this.warningThreshold;
+    const step = this.patternSteps[this.patternIndex];
+    const patternTag = step ? ` [${step.name}]` : '';
 
     if (this.modeElement) {
-      this.modeElement.textContent = this.controlsReversed
+      this.modeElement.textContent = (this.controlsReversed
         ? 'CONTROLS: REVERSED'
-        : 'CONTROLS: NORMAL';
+        : 'CONTROLS: NORMAL') + patternTag;
       this.modeElement.className = this.controlsReversed
         ? 'badge badge-reverse'
         : 'badge badge-normal';
     }
 
-    if (this.timerElement && this.toggleInterval > 0) {
+    if (this.timerElement && this.phaseDuration > 0) {
       this.timerElement.textContent = `FLIP IN: ${Math.max(0, this.invertTimer).toFixed(1)}s`;
       this.timerElement.className = isWarning ? 'badge badge-warning' : 'badge';
     }
@@ -501,10 +521,11 @@ export class Game {
   }
 
   drawInversionHud(ctx, width, height) {
-    if (this.toggleInterval <= 0) return;
+    if (this.phaseDuration <= 0) return;
 
-    const progress = Math.max(0, this.invertTimer / this.toggleInterval);
+    const progress = Math.max(0, this.invertTimer / this.phaseDuration);
     const isWarning = this.state === 'playing' && this.invertTimer <= this.warningThreshold;
+    const step = this.patternSteps[this.patternIndex];
     const barColor = isWarning
       ? '#fbbf24'
       : this.controlsReversed
@@ -532,7 +553,7 @@ export class Game {
       ctx.fillText(`FLIPPING TO ${nextState} IN ${secondsLeft}...`, width / 2, 56);
     }
 
-    // Compact direction state indicator (top right)
+    // Compact direction state & active pattern indicator (top right)
     ctx.textAlign = 'right';
     ctx.fillStyle = barColor;
     ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -540,6 +561,16 @@ export class Game {
       ? `⇄ REVERSED  ${this.invertTimer.toFixed(1)}s`
       : `←→ NORMAL  ${this.invertTimer.toFixed(1)}s`;
     ctx.fillText(label, width - 16, 30);
+
+    if (step) {
+      ctx.fillStyle = GAME_CONFIG.colors.muted;
+      ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillText(
+        `PATTERN: ${step.name} (${step.normalDuration}s / ${step.reversedDuration}s)`,
+        width - 16,
+        48
+      );
+    }
   }
 
   drawGrid(ctx, width, height, step, color) {

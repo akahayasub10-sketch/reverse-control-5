@@ -4,7 +4,7 @@ export const LEVELS = [
     name: 'Level 1',
     spawn: { x: 64, y: 400 },
     finish: { x: 855, y: 206, w: 46, h: 74 },
-    toggleInterval: 6,
+    controlPatterns: ['steady', 'pulse'],
     platforms: [
       // Safe starting platform
       { x: 0, y: 460, w: 220, h: 80, kind: 'ground' },
@@ -62,7 +62,7 @@ export const LEVELS = [
     name: 'Level 2',
     spawn: { x: 40, y: 400 },
     finish: { x: 874, y: 126, w: 46, h: 74 },
-    toggleInterval: 4.5, // Faster control flips in Level 2
+    controlPatterns: ['pulse', 'overload', 'steady'],
     platforms: [
       // Narrow starting ledge
       { x: 0, y: 460, w: 130, h: 80, kind: 'ground' },
