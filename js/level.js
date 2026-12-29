@@ -47,6 +47,15 @@ export const LEVELS = [
       // Gentle horizontal ferry between the upper bridge and final area
       { x: 605, y: 290, w: 88, h: 18, startX: 605, startY: 290, endX: 660, endY: 290, speed: 65, dir: 1, kind: 'moving' },
     ],
+    tempPlatforms: [
+      // Disappearing shortcut ledge above the first gap
+      { x: 225, y: 345, w: 68, h: 16, delay: 1.0, respawn: 3.0, kind: 'temp' },
+    ],
+    fallingObjects: [
+      // Drops periodically over the middle corridor
+      { x: 380, y: 24, w: 24, h: 24, warnTime: 1.0, cooldown: 2.6, phaseOffset: 0.4 },
+      { x: 665, y: 24, w: 24, h: 24, warnTime: 1.0, cooldown: 3.0, phaseOffset: 1.8 },
+    ],
   },
   {
     id: 2,
@@ -109,6 +118,17 @@ export const LEVELS = [
       { x: 280, y: 385, w: 68, h: 16, startX: 280, startY: 385, endX: 335, endY: 385, speed: 70, dir: 1, kind: 'moving' },
       // Vertical elevator platform lifting the player up toward the final ledge
       { x: 752, y: 325, w: 64, h: 16, startX: 752, startY: 325, endX: 752, endY: 215, speed: 75, dir: 1, kind: 'moving' },
+    ],
+    tempPlatforms: [
+      // Crumbling perch before the mid barrier
+      { x: 290, y: 315, w: 62, h: 16, delay: 0.9, respawn: 2.8, kind: 'temp' },
+      // Quick-jump crumbling bridge past the high perch
+      { x: 585, y: 255, w: 58, h: 16, delay: 0.85, respawn: 2.8, kind: 'temp' },
+    ],
+    fallingObjects: [
+      { x: 230, y: 24, w: 24, h: 24, warnTime: 0.95, cooldown: 2.3, phaseOffset: 0.2 },
+      { x: 515, y: 24, w: 24, h: 24, warnTime: 0.95, cooldown: 2.5, phaseOffset: 1.2 },
+      { x: 715, y: 24, w: 24, h: 24, warnTime: 0.95, cooldown: 2.4, phaseOffset: 2.0 },
     ],
   },
 ];
@@ -285,6 +305,79 @@ export function renderCheckpoints(ctx, checkpoints, time) {
       ctx.fillStyle = '#34d399';
       ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.fillText('SAVED', poleX + 10, topY - 6);
+    }
+  }
+}
+
+export function renderTempPlatforms(ctx, tempPlatforms, time) {
+  if (!tempPlatforms) return;
+
+  for (const p of tempPlatforms) {
+    if (p.state === 'gone') {
+      // Faint outline showing where it will reappear
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
+      ctx.restore();
+      continue;
+    }
+
+    const isWarning = p.state === 'warning';
+    const shakeX = isWarning ? Math.sin(time * 55) * 2.5 : 0;
+    const progress = isWarning ? Math.min(1, p.timer / p.delay) : 0;
+
+    ctx.fillStyle = isWarning ? `rgba(245, 158, 11, ${0.35 + (1 - progress) * 0.45})` : '#2b2418';
+    ctx.fillRect(p.x + shakeX, p.y, p.w, p.h);
+    ctx.strokeStyle = isWarning ? '#ef4444' : '#f59e0b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(p.x + shakeX + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
+
+    // Top crumbling edge bar shrinking as time runs out
+    ctx.fillStyle = isWarning ? '#ef4444' : '#fbbf24';
+    ctx.fillRect(p.x + shakeX, p.y, p.w * (1 - progress), 3);
+  }
+}
+
+export function renderFallingObjects(ctx, objects, arenaHeight, time) {
+  if (!objects) return;
+
+  const pulse = 0.5 + 0.5 * Math.sin(time * 16);
+
+  for (const o of objects) {
+    const cx = o.x + o.w / 2;
+
+    if (o.state === 'warning') {
+      // Vertical warning drop lane
+      ctx.save();
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.06 + pulse * 0.09})`;
+      ctx.fillRect(o.x, o.y, o.w, arenaHeight - o.y);
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.35 + pulse * 0.45})`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cx, o.y + o.h);
+      ctx.lineTo(cx, arenaHeight);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (o.state === 'warning' || o.state === 'falling') {
+      const shakeX = o.state === 'warning' ? Math.sin(time * 60) * 2 : 0;
+      ctx.fillStyle = o.state === 'warning' ? '#f59e0b' : '#e11d48';
+      ctx.fillRect(o.x + shakeX, o.y, o.w, o.h);
+      ctx.strokeStyle = o.state === 'warning' ? '#fde68a' : '#fda4af';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(o.x + shakeX + 0.75, o.y + 0.75, o.w - 1.5, o.h - 1.5);
+
+      // Small downward indicator arrow
+      ctx.fillStyle = '#0b0e14';
+      ctx.font = '800 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('▼', o.x + shakeX + o.w / 2, o.y + o.h / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
     }
   }
 }

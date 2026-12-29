@@ -1,7 +1,16 @@
 import { GAME_CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
-import { LEVELS, renderPlatforms, renderSpikes, renderMovingHazards, renderCheckpoints, renderFinishZone } from './level.js';
+import {
+  LEVELS,
+  renderPlatforms,
+  renderTempPlatforms,
+  renderFallingObjects,
+  renderSpikes,
+  renderMovingHazards,
+  renderCheckpoints,
+  renderFinishZone,
+} from './level.js';
 
 export class Game {
   constructor(canvas, ui = {}) {
@@ -69,6 +78,18 @@ export class Game {
       t: 0,
       dx: 0,
       dy: 0,
+    }));
+    this.tempPlatforms = (level.tempPlatforms || []).map((p) => ({
+      ...p,
+      state: 'solid',
+      timer: 0,
+    }));
+    this.fallingObjects = (level.fallingObjects || []).map((o) => ({
+      ...o,
+      startY: o.y,
+      vy: 0,
+      state: 'idle',
+      timer: o.phaseOffset || 0,
     }));
     this.spikes = level.spikes || [];
     this.movingHazards = (level.movingHazards || []).map((h) => ({ ...h }));
@@ -233,10 +254,55 @@ export class Game {
       }
     }
 
+    // Update temporary / crumbling platforms
+    for (const p of this.tempPlatforms) {
+      if (p.state === 'warning') {
+        p.timer += dt;
+        if (p.timer >= p.delay) {
+          p.state = 'gone';
+          p.timer = 0;
+        }
+      } else if (p.state === 'gone') {
+        p.timer += dt;
+        if (p.timer >= p.respawn) {
+          p.state = 'solid';
+          p.timer = 0;
+        }
+      }
+    }
+
+    // Update falling objects (idle -> warning -> falling -> reset)
+    for (const o of this.fallingObjects) {
+      if (o.state === 'idle') {
+        o.timer += dt;
+        if (o.timer >= o.cooldown) {
+          o.state = 'warning';
+          o.timer = 0;
+        }
+      } else if (o.state === 'warning') {
+        o.timer += dt;
+        if (o.timer >= o.warnTime) {
+          o.state = 'falling';
+          o.vy = 120;
+        }
+      } else if (o.state === 'falling') {
+        o.vy += 900 * dt;
+        o.y += o.vy * dt;
+        if (o.y > this.height + 40) {
+          o.y = o.startY;
+          o.vy = 0;
+          o.state = 'idle';
+          o.timer = 0;
+        }
+      }
+    }
+
+    const solidTempPlatforms = this.tempPlatforms.filter((p) => p.state !== 'gone');
+
     this.player.update(dt, this.input, this.controlsReversed, {
       width: this.width,
       height: this.height,
-      platforms: [...this.platforms, ...this.movingPlatforms],
+      platforms: [...this.platforms, ...this.movingPlatforms, ...solidTempPlatforms],
       spawn: this.activeCheckpoint,
     });
 
@@ -266,6 +332,16 @@ export class Game {
       for (const h of this.movingHazards) {
         const hitbox = { x: h.x + 2, y: h.y + 2, w: h.w - 4, h: h.h - 4 };
         if (this.player.overlaps(hitbox)) {
+          this.handleHazardHit();
+          break;
+        }
+      }
+    }
+
+    // Check falling object collisions
+    if (this.damageFlash < 0.9) {
+      for (const o of this.fallingObjects) {
+        if (o.state === 'falling' && this.player.overlaps(o)) {
           this.handleHazardHit();
           break;
         }
@@ -363,12 +439,14 @@ export class Game {
     // Subtle background grid
     this.drawGrid(ctx, width, height, 40, colors.grid);
 
-    // Static platforms, moving platforms, spikes, checkpoints & moving hazards
+    // Static platforms, moving platforms, crumbling platforms, spikes, checkpoints & hazards
     renderPlatforms(ctx, this.platforms, colors);
     renderPlatforms(ctx, this.movingPlatforms, colors);
+    renderTempPlatforms(ctx, this.tempPlatforms, this.elapsedTime);
     renderSpikes(ctx, this.spikes);
     renderCheckpoints(ctx, this.checkpoints, this.elapsedTime);
     renderMovingHazards(ctx, this.movingHazards, this.elapsedTime);
+    renderFallingObjects(ctx, this.fallingObjects, height, this.elapsedTime);
 
     // Finish zone portal
     if (this.finish) {

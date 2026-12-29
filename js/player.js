@@ -124,6 +124,10 @@ export class Player {
           if (p.kind === 'moving') {
             this.ridingPlatform = p;
           }
+          if (p.kind === 'temp' && p.state === 'solid') {
+            p.state = 'warning';
+            p.timer = 0;
+          }
         } else if (this.vy < 0) {
           this.y = p.y + p.h;
           this.vy = 0;
