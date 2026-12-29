@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
-import { LEVELS, renderPlatforms, renderSpikes, renderFinishZone } from './level.js';
+import { LEVELS, renderPlatforms, renderSpikes, renderMovingHazards, renderFinishZone } from './level.js';
 
 export class Game {
   constructor(canvas, ui = {}) {
@@ -65,6 +65,7 @@ export class Game {
     this.level = level;
     this.platforms = level.platforms;
     this.spikes = level.spikes || [];
+    this.movingHazards = (level.movingHazards || []).map((h) => ({ ...h }));
     this.spawn = level.spawn;
     this.finish = level.finish;
     this.toggleInterval = level.toggleInterval ?? GAME_CONFIG.controls.toggleInterval;
@@ -188,6 +189,18 @@ export class Game {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     }
 
+    // Update moving horizontal hazards
+    for (const h of this.movingHazards) {
+      h.x += h.speed * h.dir * dt;
+      if (h.x <= h.minX) {
+        h.x = h.minX;
+        h.dir = 1;
+      } else if (h.x >= h.maxX) {
+        h.x = h.maxX;
+        h.dir = -1;
+      }
+    }
+
     this.player.update(dt, this.input, this.controlsReversed, {
       width: this.width,
       height: this.height,
@@ -201,6 +214,17 @@ export class Game {
       if (this.player.overlaps(hitbox)) {
         this.handleHazardHit();
         break;
+      }
+    }
+
+    // Check moving hazard collisions
+    if (this.damageFlash < 0.9) {
+      for (const h of this.movingHazards) {
+        const hitbox = { x: h.x + 2, y: h.y + 2, w: h.w - 4, h: h.h - 4 };
+        if (this.player.overlaps(hitbox)) {
+          this.handleHazardHit();
+          break;
+        }
       }
     }
 
@@ -295,9 +319,10 @@ export class Game {
     // Subtle background grid
     this.drawGrid(ctx, width, height, 40, colors.grid);
 
-    // Static platforms & spikes
+    // Static platforms, spikes & moving hazards
     renderPlatforms(ctx, this.platforms, colors);
     renderSpikes(ctx, this.spikes);
+    renderMovingHazards(ctx, this.movingHazards, this.elapsedTime);
 
     // Finish zone portal
     if (this.finish) {

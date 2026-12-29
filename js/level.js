@@ -37,6 +37,12 @@ export const LEVELS = [
       // Guarding the final safe platform
       { x: 775, y: 264, w: 32, h: 16 },
     ],
+    movingHazards: [
+      // Patrols above the gap between the low and mid platforms
+      { x: 300, y: 365, w: 28, h: 18, minX: 270, maxX: 420, speed: 120, dir: 1 },
+      // Patrols across the upper middle corridor
+      { x: 600, y: 255, w: 28, h: 18, minX: 540, maxX: 700, speed: 150, dir: -1 },
+    ],
   },
   {
     id: 2,
@@ -79,6 +85,14 @@ export const LEVELS = [
       { x: 680, y: 334, w: 28, h: 16 },
       // On the final narrow landing ledge
       { x: 840, y: 184, w: 24, h: 16 },
+    ],
+    movingHazards: [
+      // Fast patrol between the first two narrow ledges
+      { x: 160, y: 380, w: 28, h: 18, minX: 135, maxX: 295, speed: 165, dir: 1 },
+      // Mid-air patrol between the barrier platform and high perch
+      { x: 470, y: 295, w: 28, h: 18, minX: 430, maxX: 545, speed: 185, dir: -1 },
+      // Patrols below the hanging obstacle near the finish route
+      { x: 620, y: 295, w: 28, h: 18, minX: 585, maxX: 765, speed: 200, dir: 1 },
     ],
   },
 ];
@@ -141,6 +155,60 @@ export function renderSpikes(ctx, spikes) {
       ctx.lineWidth = 1;
       ctx.stroke();
     }
+  }
+}
+
+export function renderMovingHazards(ctx, hazards, time) {
+  if (!hazards) return;
+
+  const pulse = 0.5 + 0.5 * Math.sin(time * 12);
+
+  for (const h of hazards) {
+    const centerY = h.y + h.h / 2;
+
+    // Dashed travel path rail so the player can anticipate movement
+    ctx.save();
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(h.minX, centerY);
+    ctx.lineTo(h.maxX + h.w, centerY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Endpoint turn warning markers
+    const nearStart = h.x - h.minX < 28;
+    const nearEnd = h.maxX - h.x < 28;
+
+    ctx.fillStyle = nearStart ? `rgba(251, 191, 36, ${0.5 + pulse * 0.5})` : 'rgba(244, 63, 94, 0.45)';
+    ctx.fillRect(h.minX - 2, centerY - 5, 4, 10);
+
+    ctx.fillStyle = nearEnd ? `rgba(251, 191, 36, ${0.5 + pulse * 0.5})` : 'rgba(244, 63, 94, 0.45)';
+    ctx.fillRect(h.maxX + h.w - 2, centerY - 5, 4, 10);
+
+    // Subtle warning halo when about to reverse direction
+    const isTurning = nearStart || nearEnd;
+    if (isTurning) {
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.4 + pulse * 0.45})`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(h.x - 3, h.y - 3, h.w + 6, h.h + 6);
+    }
+
+    // Hazard body
+    ctx.fillStyle = isTurning ? '#f59e0b' : '#e11d48';
+    ctx.fillRect(h.x, h.y, h.w, h.h);
+    ctx.strokeStyle = '#fda4af';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(h.x + 0.75, h.y + 0.75, h.w - 1.5, h.h - 1.5);
+
+    // Direction arrow indicator inside the hazard
+    ctx.fillStyle = '#0b0e14';
+    ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(h.dir > 0 ? '▶' : '◀', h.x + h.w / 2, centerY + 0.5);
+    ctx.textBaseline = 'alphabetic';
   }
 }
 
