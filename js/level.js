@@ -192,6 +192,75 @@ export const LEVELS = [
       { x: 605, y: 277, w: 22, h: 48 },
     ],
   },
+  {
+    id: 4,
+    name: 'Level 4',
+    spawn: { x: 32, y: 400 },
+    finish: { x: 882, y: 86, w: 46, h: 74 },
+    controlPatterns: ['overload', 'pulse', 'overload'],
+    platforms: [
+      // Narrow launch ledge
+      { x: 0, y: 460, w: 105, h: 80, kind: 'ground' },
+
+      // LOW ROUTE: dangerous floor sections with narrow safe islands
+      { x: 145, y: 460, w: 185, h: 80, kind: 'ground' },
+      { x: 385, y: 460, w: 155, h: 80, kind: 'ground' },
+      { x: 590, y: 420, w: 110, h: 20, kind: 'platform' },
+
+      // HIGH ROUTE: narrow elevated path
+      { x: 185, y: 315, w: 60, h: 16, kind: 'platform' },
+      { x: 450, y: 235, w: 64, h: 16, kind: 'platform' },
+      // Elevated hanging barrier splitting the high route
+      { x: 545, y: 120, w: 22, h: 80, kind: 'obstacle' },
+      // Vertical barrier guarding the low floor converge
+      { x: 640, y: 355, w: 20, h: 65, kind: 'obstacle' },
+
+      // Convergence checkpoint ledge
+      { x: 690, y: 295, w: 64, h: 18, kind: 'platform' },
+
+      // Final narrow summit finish zone
+      { x: 845, y: 160, w: 115, h: 380, kind: 'ground' },
+    ],
+    movingPlatforms: [
+      // High route horizontal bridge
+      { x: 280, y: 275, w: 62, h: 16, startX: 280, startY: 275, endX: 365, endY: 275, speed: 105, dir: 1, kind: 'moving' },
+      // Final vertical elevator lifting both routes to the summit
+      { x: 768, y: 310, w: 58, h: 16, startX: 768, startY: 310, endX: 768, endY: 175, speed: 105, dir: 1, kind: 'moving' },
+    ],
+    tempPlatforms: [
+      // High route crumbling hop
+      { x: 390, y: 250, w: 48, h: 16, delay: 0.7, respawn: 2.5, kind: 'temp' },
+      // High route late shortcut straight to elevator
+      { x: 590, y: 225, w: 56, h: 16, delay: 0.7, respawn: 2.5, kind: 'temp' },
+    ],
+    spikes: [
+      // Dangerous spiked floor section 1 (low route)
+      { x: 185, y: 444, w: 42, h: 16 },
+      { x: 268, y: 444, w: 42, h: 16 },
+      // Dangerous spiked floor section 2 (low route)
+      { x: 420, y: 444, w: 42, h: 16 },
+      { x: 492, y: 444, w: 32, h: 16 },
+      // Summit edge guard spike
+      { x: 850, y: 144, w: 22, h: 16 },
+    ],
+    movingHazards: [
+      // Low route fast patrol
+      { x: 215, y: 405, w: 28, h: 18, minX: 155, maxX: 320, speed: 190, dir: 1 },
+      // High route mid patrol
+      { x: 315, y: 205, w: 28, h: 18, minX: 255, maxX: 430, speed: 205, dir: -1 },
+      // Guarding the elevator lane
+      { x: 705, y: 225, w: 28, h: 18, minX: 660, maxX: 820, speed: 220, dir: 1 },
+    ],
+    fallingObjects: [
+      { x: 210, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.0, phaseOffset: 0.0 },
+      { x: 470, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.2, phaseOffset: 0.9 },
+      { x: 610, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.1, phaseOffset: 1.5 },
+    ],
+    checkpoints: [
+      // Convergence checkpoint before the final elevator climb
+      { x: 710, y: 247, w: 22, h: 48 },
+    ],
+  },
 ];
 
 export const LEVEL_1 = LEVELS[0];
