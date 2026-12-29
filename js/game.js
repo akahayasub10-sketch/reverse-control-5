@@ -411,7 +411,9 @@ export class Game {
     if (this.scoreBonus) this.scoreBonus.textContent = `+${controlBonus}`;
     if (this.scoreTotal) this.scoreTotal.textContent = `${total}`;
     if (this.nextLevelBtn) {
-      this.nextLevelBtn.textContent = hasNextLevel ? 'UNLOCK LEVEL 2' : 'PLAY AGAIN';
+      this.nextLevelBtn.textContent = hasNextLevel
+        ? `UNLOCK LEVEL ${this.levelIndex + 2}`
+        : 'PLAY AGAIN';
     }
     if (this.completeOverlay) {
       this.completeOverlay.classList.remove('hidden');

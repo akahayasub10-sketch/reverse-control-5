@@ -131,6 +131,67 @@ export const LEVELS = [
       { x: 715, y: 24, w: 24, h: 24, warnTime: 0.95, cooldown: 2.4, phaseOffset: 2.0 },
     ],
   },
+  {
+    id: 3,
+    name: 'Level 3',
+    spawn: { x: 36, y: 400 },
+    finish: { x: 878, y: 96, w: 46, h: 74 },
+    controlPatterns: ['overload', 'pulse', 'overload'],
+    platforms: [
+      // Stage 1: narrow launch ledge
+      { x: 0, y: 460, w: 115, h: 80, kind: 'ground' },
+      // Stage 1 -> 2 safe checkpoint island
+      { x: 335, y: 370, w: 84, h: 20, kind: 'platform' },
+      // Stage 2 vertical barrier obstacle
+      { x: 575, y: 265, w: 22, h: 58, kind: 'obstacle' },
+      // Stage 2 -> 3 checkpoint ledge
+      { x: 555, y: 325, w: 86, h: 18, kind: 'platform' },
+      // Stage 3 overhead hanging barrier
+      { x: 730, y: 120, w: 24, h: 85, kind: 'obstacle' },
+      // Final elevated summit finish area
+      { x: 840, y: 170, w: 120, h: 370, kind: 'ground' },
+    ],
+    movingPlatforms: [
+      // Stage 1 horizontal shuttle
+      { x: 145, y: 425, w: 64, h: 16, startX: 145, startY: 425, endX: 240, endY: 425, speed: 95, dir: 1, kind: 'moving' },
+      // Stage 3 vertical elevator up to the final summit
+      { x: 760, y: 315, w: 60, h: 16, startX: 760, startY: 315, endX: 760, endY: 185, speed: 95, dir: 1, kind: 'moving' },
+    ],
+    tempPlatforms: [
+      // Stage 1 crumbling hop onto checkpoint island
+      { x: 260, y: 390, w: 58, h: 16, delay: 0.75, respawn: 2.6, kind: 'temp' },
+      // Stage 2 twin crumbling quick-jumps
+      { x: 440, y: 335, w: 52, h: 16, delay: 0.75, respawn: 2.6, kind: 'temp' },
+      { x: 660, y: 300, w: 54, h: 16, delay: 0.75, respawn: 2.6, kind: 'temp' },
+    ],
+    spikes: [
+      // Launch ledge edge spike
+      { x: 82, y: 444, w: 24, h: 16 },
+      // Guarding checkpoint 1
+      { x: 342, y: 354, w: 24, h: 16 },
+      // Summit landing spike
+      { x: 846, y: 154, w: 24, h: 16 },
+    ],
+    movingHazards: [
+      // Stage 1 airborne patrol above the shuttle
+      { x: 195, y: 355, w: 28, h: 18, minX: 150, maxX: 300, speed: 175, dir: 1 },
+      // Stage 2 mid patrol
+      { x: 490, y: 270, w: 28, h: 18, minX: 430, maxX: 545, speed: 195, dir: -1 },
+      // Stage 3 fast guard across the elevator lane
+      { x: 700, y: 245, w: 28, h: 18, minX: 655, maxX: 815, speed: 210, dir: 1 },
+    ],
+    fallingObjects: [
+      { x: 276, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.1, phaseOffset: 0.1 },
+      { x: 454, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.2, phaseOffset: 1.0 },
+      { x: 675, y: 24, w: 24, h: 24, warnTime: 0.85, cooldown: 2.0, phaseOffset: 1.7 },
+    ],
+    checkpoints: [
+      // After Stage 1
+      { x: 382, y: 322, w: 22, h: 48 },
+      // After Stage 2
+      { x: 605, y: 277, w: 22, h: 48 },
+    ],
+  },
 ];
 
 export const LEVEL_1 = LEVELS[0];
