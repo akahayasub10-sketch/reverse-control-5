@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
-import { LEVEL_1, renderPlatforms } from './level.js';
+import { LEVELS, renderPlatforms, renderFinishZone } from './level.js';
 
 export class Game {
   constructor(canvas, ui = {}) {
@@ -12,11 +12,24 @@ export class Game {
     this.timerElement = ui.timerElement || null;
     this.tutorialOverlay = ui.tutorialOverlay || null;
     this.startBtn = ui.startBtn || null;
+    this.completeOverlay = ui.completeOverlay || null;
+    this.completeTitle = ui.completeTitle || null;
+    this.completeMessage = ui.completeMessage || null;
+    this.nextLevelBtn = ui.nextLevelBtn || null;
+    this.scoreBase = ui.scoreBase || null;
+    this.scoreTimeVal = ui.scoreTimeVal || null;
+    this.scoreTime = ui.scoreTime || null;
+    this.scoreBonus = ui.scoreBonus || null;
+    this.scoreTotal = ui.scoreTotal || null;
 
     this.width = GAME_CONFIG.width;
     this.height = GAME_CONFIG.height;
     this.controlsReversed = GAME_CONFIG.controls.reversed;
     this.state = this.tutorialOverlay ? 'tutorial' : 'playing';
+
+    this.levelIndex = 0;
+    this.levelTime = 0;
+    this.flipsSurvived = 0;
 
     // Periodic control inversion timer
     this.toggleInterval = GAME_CONFIG.controls.toggleInterval;
@@ -25,11 +38,8 @@ export class Game {
     this.flipFlash = 0;
     this.shakeTimer = 0;
 
-    this.platforms = LEVEL_1.platforms;
-    this.spawn = LEVEL_1.spawn;
-
     this.input = new InputHandler();
-    this.player = new Player(this.spawn.x, this.spawn.y);
+    this.loadLevel(0);
 
     this.running = false;
     this.rafId = null;
@@ -46,9 +56,35 @@ export class Game {
     window.addEventListener('resize', () => this.handleResize());
   }
 
+  loadLevel(index) {
+    this.levelIndex = index % LEVELS.length;
+    const level = LEVELS[this.levelIndex];
+    this.level = level;
+    this.platforms = level.platforms;
+    this.spawn = level.spawn;
+    this.finish = level.finish;
+    this.toggleInterval = level.toggleInterval ?? GAME_CONFIG.controls.toggleInterval;
+    this.invertTimer = this.toggleInterval;
+    this.controlsReversed = GAME_CONFIG.controls.reversed;
+    this.levelTime = 0;
+    this.flipsSurvived = 0;
+    this.flipFlash = 0;
+    this.shakeTimer = 0;
+
+    if (!this.player) {
+      this.player = new Player(this.spawn.x, this.spawn.y);
+    } else {
+      this.player.respawn(this.spawn.x, this.spawn.y);
+    }
+    this.syncControlUi();
+  }
+
   bindTutorialControls() {
     if (this.startBtn) {
       this.startBtn.addEventListener('click', () => this.beginPlaying());
+    }
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.addEventListener('click', () => this.advanceLevel());
     }
     window.addEventListener('keydown', (e) => {
       if (this.state === 'tutorial' && (e.code === 'Enter' || e.code === 'Space')) {
@@ -56,6 +92,14 @@ export class Game {
         this.beginPlaying();
       }
     });
+  }
+
+  advanceLevel() {
+    if (this.completeOverlay) {
+      this.completeOverlay.classList.add('hidden');
+    }
+    this.loadLevel(this.levelIndex + 1);
+    this.state = 'playing';
   }
 
   beginPlaying() {
@@ -107,9 +151,11 @@ export class Game {
   update(dt) {
     this.elapsedTime += dt;
 
-    if (this.state === 'tutorial') {
+    if (this.state !== 'playing') {
       return;
     }
+
+    this.levelTime += dt;
 
     // Update periodic control inversion timer
     if (this.toggleInterval > 0) {
@@ -117,6 +163,7 @@ export class Game {
       if (this.invertTimer <= 0) {
         this.controlsReversed = !this.controlsReversed;
         this.invertTimer = this.toggleInterval;
+        this.flipsSurvived += 1;
         this.flipFlash = 1;
         this.shakeTimer = 0.22;
       }
@@ -137,6 +184,41 @@ export class Game {
       platforms: this.platforms,
       spawn: this.spawn,
     });
+
+    // Check finish zone collision
+    if (this.finish && this.player.overlaps(this.finish)) {
+      this.completeLevel();
+    }
+  }
+
+  completeLevel() {
+    this.state = 'complete';
+    const baseScore = 1000;
+    const timeBonus = Math.max(0, Math.round((45 - this.levelTime) * 20));
+    const controlBonus = this.flipsSurvived * 100;
+    const total = baseScore + timeBonus + controlBonus;
+
+    const hasNextLevel = this.levelIndex + 1 < LEVELS.length;
+
+    if (this.completeTitle) {
+      this.completeTitle.textContent = `${this.level.name.toUpperCase()} COMPLETE!`;
+    }
+    if (this.completeMessage) {
+      this.completeMessage.textContent = hasNextLevel
+        ? 'Great control under pressure! Ready for faster flips?'
+        : 'You conquered both levels! Well played.';
+    }
+    if (this.scoreBase) this.scoreBase.textContent = `+${baseScore}`;
+    if (this.scoreTimeVal) this.scoreTimeVal.textContent = `${this.levelTime.toFixed(1)}s`;
+    if (this.scoreTime) this.scoreTime.textContent = `+${timeBonus}`;
+    if (this.scoreBonus) this.scoreBonus.textContent = `+${controlBonus}`;
+    if (this.scoreTotal) this.scoreTotal.textContent = `${total}`;
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.textContent = hasNextLevel ? 'UNLOCK LEVEL 2' : 'PLAY AGAIN';
+    }
+    if (this.completeOverlay) {
+      this.completeOverlay.classList.remove('hidden');
+    }
   }
 
   syncControlUi() {
@@ -180,6 +262,11 @@ export class Game {
 
     // Static platforms
     renderPlatforms(ctx, this.platforms, colors);
+
+    // Finish zone portal
+    if (this.finish) {
+      renderFinishZone(ctx, this.finish, this.elapsedTime);
+    }
 
     // Player character (tinted to match control state)
     this.player.color = this.controlsReversed ? colors.accent : '#38bdf8';

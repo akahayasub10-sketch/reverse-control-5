@@ -49,6 +49,35 @@
           <p class="tutorial-hint">or press <kbd>Enter</kbd> / <kbd>Space</kbd></p>
         </div>
       </div>
+
+      <div id="completeOverlay" class="tutorial-overlay hidden" role="dialog" aria-labelledby="completeTitle">
+        <div class="tutorial-card complete-card">
+          <span class="tutorial-pill pill-finish">DESTINATION REACHED</span>
+          <h2 id="completeTitle" class="tutorial-title">LEVEL 1 COMPLETE!</h2>
+          <p id="completeMessage" class="tutorial-subtitle">Great control under pressure.</p>
+
+          <div class="score-summary">
+            <div class="score-row">
+              <span>Clear Bonus</span>
+              <span id="scoreBase">+1000</span>
+            </div>
+            <div class="score-row">
+              <span>Time (<span id="scoreTimeVal">0.0s</span>)</span>
+              <span id="scoreTime">+0</span>
+            </div>
+            <div class="score-row">
+              <span>Control Bonus</span>
+              <span id="scoreBonus">+0</span>
+            </div>
+            <div class="score-row score-total">
+              <span>Total Score</span>
+              <span id="scoreTotal">0</span>
+            </div>
+          </div>
+
+          <button id="nextLevelBtn" class="start-btn finish-btn" type="button">UNLOCK LEVEL 2</button>
+        </div>
+      </div>
     </main>
 
     <footer class="game-footer">
