@@ -27,6 +27,16 @@ export const LEVELS = [
       // Final elevated safe landing area
       { x: 740, y: 280, w: 220, h: 260, kind: 'ground' },
     ],
+    spikes: [
+      // On the starting platform (teaches jumping over hazards)
+      { x: 155, y: 444, w: 32, h: 16 },
+      // On the mid-height platform
+      { x: 492, y: 329, w: 28, h: 16 },
+      // On the upper bridge platform
+      { x: 515, y: 204, w: 28, h: 16 },
+      // Guarding the final safe platform
+      { x: 775, y: 264, w: 32, h: 16 },
+    ],
   },
   {
     id: 2,
@@ -60,6 +70,16 @@ export const LEVELS = [
       // Narrow elevated final safe area
       { x: 830, y: 200, w: 130, h: 340, kind: 'ground' },
     ],
+    spikes: [
+      // On the low stepping ledge edge
+      { x: 245, y: 394, w: 24, h: 16 },
+      // Right before the vertical barrier on mid platform
+      { x: 370, y: 344, w: 24, h: 16 },
+      // On the bridge below the hanging obstacle
+      { x: 680, y: 334, w: 28, h: 16 },
+      // On the final narrow landing ledge
+      { x: 840, y: 184, w: 24, h: 16 },
+    ],
   },
 ];
 
@@ -91,6 +111,36 @@ export function renderPlatforms(ctx, platforms, colors) {
     // Crisp top landing edge
     ctx.fillStyle = p.kind === 'ground' ? colors.groundTop : '#38bdf8';
     ctx.fillRect(p.x, p.y, p.w, 3);
+  }
+}
+
+export function renderSpikes(ctx, spikes) {
+  if (!spikes) return;
+
+  for (const s of spikes) {
+    const spikeWidth = 14;
+    const count = Math.max(1, Math.round(s.w / spikeWidth));
+    const step = s.w / count;
+
+    for (let i = 0; i < count; i += 1) {
+      const left = s.x + i * step;
+      const mid = left + step / 2;
+      const right = left + step;
+      const top = s.y;
+      const bottom = s.y + s.h;
+
+      ctx.beginPath();
+      ctx.moveTo(left, bottom);
+      ctx.lineTo(mid, top);
+      ctx.lineTo(right, bottom);
+      ctx.closePath();
+
+      ctx.fillStyle = '#f43f5e';
+      ctx.fill();
+      ctx.strokeStyle = '#fda4af';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
 }
 

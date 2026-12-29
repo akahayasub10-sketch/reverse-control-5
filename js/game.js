@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
-import { LEVELS, renderPlatforms, renderFinishZone } from './level.js';
+import { LEVELS, renderPlatforms, renderSpikes, renderFinishZone } from './level.js';
 
 export class Game {
   constructor(canvas, ui = {}) {
@@ -30,6 +30,9 @@ export class Game {
     this.levelIndex = 0;
     this.levelTime = 0;
     this.flipsSurvived = 0;
+    this.maxLives = 3;
+    this.lives = this.maxLives;
+    this.damageFlash = 0;
 
     // Periodic control inversion timer
     this.toggleInterval = GAME_CONFIG.controls.toggleInterval;
@@ -61,6 +64,7 @@ export class Game {
     const level = LEVELS[this.levelIndex];
     this.level = level;
     this.platforms = level.platforms;
+    this.spikes = level.spikes || [];
     this.spawn = level.spawn;
     this.finish = level.finish;
     this.toggleInterval = level.toggleInterval ?? GAME_CONFIG.controls.toggleInterval;
@@ -68,7 +72,9 @@ export class Game {
     this.controlsReversed = GAME_CONFIG.controls.reversed;
     this.levelTime = 0;
     this.flipsSurvived = 0;
+    this.lives = this.maxLives;
     this.flipFlash = 0;
+    this.damageFlash = 0;
     this.shakeTimer = 0;
 
     if (!this.player) {
@@ -174,6 +180,10 @@ export class Game {
       this.flipFlash = Math.max(0, this.flipFlash - dt * 2.5);
     }
 
+    if (this.damageFlash > 0) {
+      this.damageFlash = Math.max(0, this.damageFlash - dt * 3);
+    }
+
     if (this.shakeTimer > 0) {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
     }
@@ -185,9 +195,34 @@ export class Game {
       spawn: this.spawn,
     });
 
+    // Check spike hazard collisions (slightly inset hitbox for fair feel)
+    for (const s of this.spikes) {
+      const hitbox = { x: s.x + 3, y: s.y + 4, w: s.w - 6, h: s.h - 4 };
+      if (this.player.overlaps(hitbox)) {
+        this.handleHazardHit();
+        break;
+      }
+    }
+
     // Check finish zone collision
     if (this.finish && this.player.overlaps(this.finish)) {
       this.completeLevel();
+    }
+  }
+
+  handleHazardHit() {
+    this.lives -= 1;
+    this.damageFlash = 1;
+    this.shakeTimer = 0.28;
+
+    if (this.lives <= 0) {
+      // Out of lives: restart current level cleanly
+      this.loadLevel(this.levelIndex);
+      this.damageFlash = 1;
+      this.shakeTimer = 0.35;
+    } else {
+      // Respawn at start of current level
+      this.player.respawn(this.spawn.x, this.spawn.y);
     }
   }
 
@@ -260,8 +295,9 @@ export class Game {
     // Subtle background grid
     this.drawGrid(ctx, width, height, 40, colors.grid);
 
-    // Static platforms
+    // Static platforms & spikes
     renderPlatforms(ctx, this.platforms, colors);
+    renderSpikes(ctx, this.spikes);
 
     // Finish zone portal
     if (this.finish) {
@@ -285,14 +321,25 @@ export class Game {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Subtle debug readout
+    // Brief red flash on hazard damage
+    if (this.damageFlash > 0) {
+      ctx.fillStyle = `rgba(244, 63, 94, ${this.damageFlash * 0.38})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // Lives & debug readout
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#f43f5e';
+    ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    const hearts = '♥ '.repeat(this.lives) + '♡ '.repeat(Math.max(0, this.maxLives - this.lives));
+    ctx.fillText(`LIVES: ${hearts.trim()}`, 16, 30);
+
     ctx.fillStyle = colors.muted;
-    ctx.font = '500 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.font = '500 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.fillText(
       `vx: ${Math.round(this.player.vx)}  vy: ${Math.round(this.player.vy)}  ground: ${this.player.onGround}`,
       16,
-      30
+      48
     );
   }
 
