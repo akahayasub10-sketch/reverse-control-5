@@ -31,23 +31,34 @@ export const LEVELS = [
   {
     id: 2,
     name: 'Level 2',
-    spawn: { x: 48, y: 400 },
-    finish: { x: 868, y: 126, w: 46, h: 74 },
+    spawn: { x: 40, y: 400 },
+    finish: { x: 874, y: 126, w: 46, h: 74 },
     toggleInterval: 4.5, // Faster control flips in Level 2
     platforms: [
-      // Starting platform
-      { x: 0, y: 460, w: 170, h: 80, kind: 'ground' },
+      // Narrow starting ledge
+      { x: 0, y: 460, w: 130, h: 80, kind: 'ground' },
 
-      // Narrow ascending hops
-      { x: 220, y: 410, w: 90, h: 20, kind: 'platform' },
-      { x: 355, y: 350, w: 90, h: 20, kind: 'platform' },
-      { x: 495, y: 395, w: 100, h: 20, kind: 'platform' },
-      { x: 635, y: 325, w: 95, h: 20, kind: 'platform' },
-      { x: 490, y: 245, w: 105, h: 20, kind: 'platform' },
-      { x: 655, y: 200, w: 95, h: 20, kind: 'platform' },
+      // Large gap -> narrow stepping ledge
+      { x: 205, y: 410, w: 72, h: 18, kind: 'platform' },
 
-      // Final high safe landing area
-      { x: 790, y: 200, w: 170, h: 340, kind: 'ground' },
+      // Large gap -> mid platform with an elevated barrier block to jump over
+      { x: 355, y: 360, w: 110, h: 18, kind: 'platform' },
+      { x: 400, y: 300, w: 22, h: 60, kind: 'obstacle' },
+
+      // High narrow perch requiring a crisp jump past the gap
+      { x: 545, y: 295, w: 68, h: 18, kind: 'platform' },
+
+      // Overhead hanging obstacle forcing a timed low jump or upper hop
+      { x: 645, y: 155, w: 26, h: 85, kind: 'obstacle' },
+
+      // Narrow bridge platform below the hanging obstacle
+      { x: 655, y: 350, w: 74, h: 18, kind: 'platform' },
+
+      // Small upper stepping stone before the finish
+      { x: 705, y: 245, w: 62, h: 18, kind: 'platform' },
+
+      // Narrow elevated final safe area
+      { x: 830, y: 200, w: 130, h: 340, kind: 'ground' },
     ],
   },
 ];
@@ -56,6 +67,16 @@ export const LEVEL_1 = LEVELS[0];
 
 export function renderPlatforms(ctx, platforms, colors) {
   for (const p of platforms) {
+    if (p.kind === 'obstacle') {
+      // Elevated solid obstacle pillar
+      ctx.fillStyle = '#2d1c2e';
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+      continue;
+    }
+
     // Platform body
     ctx.fillStyle = colors.ground;
     ctx.fillRect(p.x, p.y, p.w, p.h);
