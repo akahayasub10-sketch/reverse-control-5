@@ -25,12 +25,13 @@ export const GAME_CONFIG = {
   // Reverse controls mechanic
   controls: {
     reversed: false, // Start in NORMAL so players get a brief recovery/orientation window
-    toggleInterval: 6, // fallback default
-    warningThreshold: 2, // seconds remaining when warning pulse starts
+    toggleInterval: 5, // fallback default
+    warningThreshold: 1.5, // seconds remaining when warning pulse starts
     patterns: {
-      steady: { name: 'STEADY', normalDuration: 6.0, reversedDuration: 6.0 },
-      pulse: { name: 'PULSE', normalDuration: 4.5, reversedDuration: 3.5 },
-      overload: { name: 'OVERLOAD', normalDuration: 3.0, reversedDuration: 5.5 },
+      steady: { name: 'STEADY', normalDuration: 5.0, reversedDuration: 4.5 },
+      pulse: { name: 'PULSE', normalDuration: 3.5, reversedDuration: 3.0 },
+      rapid: { name: 'RAPID', normalDuration: 2.6, reversedDuration: 3.0 },
+      overload: { name: 'OVERLOAD', normalDuration: 2.4, reversedDuration: 4.0 },
     },
   },
 

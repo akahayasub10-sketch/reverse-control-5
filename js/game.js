@@ -525,12 +525,24 @@ export class Game {
     // Inversion countdown bar & pre-flip warning effects
     this.drawInversionHud(ctx, width, height);
 
-    // Brief visual flash when controls flip
+    // Brief visual flash & banner when controls flip
     if (this.flipFlash > 0) {
       ctx.fillStyle = this.controlsReversed
-        ? `rgba(255, 77, 109, ${this.flipFlash * 0.28})`
-        : `rgba(56, 189, 248, ${this.flipFlash * 0.28})`;
+        ? `rgba(255, 77, 109, ${this.flipFlash * 0.34})`
+        : `rgba(56, 189, 248, ${this.flipFlash * 0.34})`;
       ctx.fillRect(0, 0, width, height);
+
+      // Center flip-state banner for instant recognition
+      ctx.textAlign = 'center';
+      ctx.fillStyle = this.controlsReversed
+        ? `rgba(255, 77, 109, ${Math.min(1, this.flipFlash * 1.4)})`
+        : `rgba(56, 189, 248, ${Math.min(1, this.flipFlash * 1.4)})`;
+      ctx.font = '900 38px system-ui, -apple-system, sans-serif';
+      ctx.fillText(
+        this.controlsReversed ? '⇄ CONTROLS REVERSED!' : '←→ CONTROLS NORMAL!',
+        width / 2,
+        height / 2 - 40
+      );
     }
 
     // Brief red flash on hazard damage

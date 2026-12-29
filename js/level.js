@@ -207,7 +207,7 @@ export const LEVELS = [
     name: 'Level 4',
     spawn: { x: 32, y: 400 },
     finish: { x: 882, y: 86, w: 46, h: 74 },
-    controlPatterns: ['overload', 'pulse', 'overload'],
+    controlPatterns: ['pulse', 'rapid', 'overload'],
     platforms: [
       // Narrow launch ledge
       { x: 0, y: 460, w: 105, h: 80, kind: 'ground' },
