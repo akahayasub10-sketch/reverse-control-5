@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reverse Controls Platformer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <header class="game-header">
+      <h1 class="game-title">REVERSE <span class="accent">CONTROLS</span></h1>
+      <div class="status-bar">
+        <span id="status-mode" class="badge badge-reverse">CONTROLS: REVERSED</span>
+        <span id="status-fps" class="badge">FPS: --</span>
+      </div>
+    </header>
+
+    <main class="canvas-frame">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Reverse Controls Platformer game canvas"></canvas>
+    </main>
+
+    <footer class="game-footer">
+      <p>Initial setup &mdash; Press <kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> (inverted) &bull; <kbd>W</kbd>/<kbd>Space</kbd> to jump</p>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
